@@ -3,8 +3,8 @@ set -e
 
 cd /var/www/html
 
-if [ ! -d "vendor" ] || [ ! -f "vendor/autoload.php" ]; then
-    composer install --no-interaction --prefer-dist
+if [ ! -d "vendor" ] || [ ! -f "vendor/autoload.php" ] || [ ! -f "vendor/bin/phpunit" ]; then
+    composer update --no-interaction --prefer-dist
 fi
 
 # Ensure var directory is writable
