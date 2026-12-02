@@ -1,0 +1,42 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Connexion — Restaurant PFE{% endblock %}
+
+{% block body %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h4 mb-3 text-center">Connexion</h2>
+
+                {% if error %}
+                    <div class="alert alert-danger">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
+                {% endif %}
+
+                <form method="post" action="{{ path('app_login') }}">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Email</label>
+                        <input type="email" id="username" name="_username" value="{{ last_username }}" class="form-control" required autofocus>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Mot de passe</label>
+                        <input type="password" id="password" name="_password" class="form-control" required>
+                    </div>
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+                    <button type="submit" class="btn btn-primary w-100">Se connecter</button>
+                </form>
+
+                <hr>
+                <div class="small text-muted">
+                    <strong>Comptes de démo</strong> (mot de passe : <code>password123</code>) :
+                    <ul class="mb-0 mt-1">
+                        <li><code>serveur@restaurant.local</code> (Serveur)</li>
+                        <li><code>cuisine@restaurant.local</code> (Cuisine)</li>
+                        <li><code>gerant@restaurant.local</code> (Gérant)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Cuisine (KDS) — Restaurant PFE{% endblock %}
+
+{% block head %}
+    <meta http-equiv="refresh" content="8">
+{% endblock %}
+
+{% block body %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Écran Cuisine (KDS)</h1>
+    <span class="badge bg-info text-dark">Rafraîchissement auto (8s)</span>
+</div>
+
+<div class="row g-3">
+    {% for line in lines %}
+        <div class="col-md-4">
+            <div class="card shadow-sm border-{{ line.status == 'ready' ? 'success' : (line.status == 'preparing' ? 'warning' : 'primary') }}">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <strong>Table {{ line.order.tableNumber }}</strong>
+                    <span class="badge bg-{{ line.status == 'ready' ? 'success' : (line.status == 'preparing' ? 'warning text-dark' : 'primary') }}">
+                        {{ line.status|upper }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <h2 class="h5">{{ line.quantity }}x {{ line.dish.name }}</h2>
+                    <small class="text-muted d-block mb-3">Commandé à {{ line.createdAt|date('H:i:s') }}</small>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        {% if line.status == 'pending' %}
+                            <form method="post" action="{{ path('app_kitchen_line_status', {id: line.id, status: 'preparing'}) }}">
+                                <button type="submit" class="btn btn-warning btn-sm">🔥 Démarrer</button>
+                            </form>
+                        {% endif %}
+                        {% if line.status == 'preparing' %}
+                            <form method="post" action="{{ path('app_kitchen_line_status', {id: line.id, status: 'ready'}) }}">
+                                <button type="submit" class="btn btn-success btn-sm">✅ Prêt</button>
+                            </form>
+                        {% endif %}
+                        {% if line.status == 'ready' %}
+                            <form method="post" action="{{ path('app_kitchen_line_status', {id: line.id, status: 'served'}) }}">
+                                <button type="submit" class="btn btn-dark btn-sm">🍽️ Servi</button>
+                            </form>
+                        {% endif %}
+                        <form method="post" action="{{ path('app_kitchen_line_status', {id: line.id, status: 'cancelled'}) }}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Annuler</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="col-12">
+            <div class="alert alert-secondary">Aucune commande en attente en cuisine.</div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

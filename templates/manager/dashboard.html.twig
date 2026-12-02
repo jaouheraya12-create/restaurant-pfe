@@ -1,0 +1,170 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Tableau de bord Gérant — Restaurant PFE{% endblock %}
+
+{% block body %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Tableau de bord Gérant</h1>
+    <a href="{{ path('admin') }}" class="btn btn-outline-dark btn-sm">Ouvrir le Back-Office EasyAdmin</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm border-primary">
+            <div class="card-body">
+                <div class="text-muted small">Valeur totale du stock</div>
+                <div class="h3 mb-0">{{ totalStockValue }} €</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm border-{{ lowStockIngredients|length > 0 ? 'danger' : 'success' }}">
+            <div class="card-body">
+                <div class="text-muted small">Alertes de rupture / seuil bas</div>
+                <div class="h3 mb-0">{{ lowStockIngredients|length }} ingrédient(s)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm border-warning">
+            <div class="card-body">
+                <div class="text-muted small">Suggestions de réapprovisionnement</div>
+                <div class="h3 mb-0">{{ suggestions|length }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-bold">Plats les plus vendus</div>
+            <div class="card-body">
+                <canvas id="bestSellersChart" height="180"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-bold">Déclarer une perte (casse / péremption / erreur)</div>
+            <div class="card-body">
+                <form method="post" action="{{ path('app_manager_record_loss') }}" class="row g-2">
+                    <div class="col-md-6">
+                        <label class="form-label small">Ingrédient</label>
+                        <select name="ingredientId" class="form-select form-select-sm" required>
+                            {% for ing in ingredients %}
+                                <option value="{{ ing.id }}">{{ ing.name }} ({{ ing.currentStock }} {{ ing.baseUnit.code }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Quantité (unité base)</label>
+                        <input type="number" step="0.01" min="0.01" name="quantity" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Motif</label>
+                        <select name="reason" class="form-select form-select-sm">
+                            <option value="breakage">Casse</option>
+                            <option value="expiry">Péremption</option>
+                            <option value="kitchen_error">Erreur cuisine</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <input type="text" name="notes" class="form-control form-control-sm" placeholder="Note optionnelle">
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-danger btn-sm">Enregistrer la perte</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header fw-bold">Suggestions de réapprovisionnement (moyenne mobile 14j)</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-striped mb-0">
+                    <thead>
+                    <tr>
+                        <th>Ingrédient</th>
+                        <th>Stock</th>
+                        <th>Conso/j</th>
+                        <th>Délai</th>
+                        <th>À commander</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for s in suggestions %}
+                        <tr class="{{ s.isUrgent ? 'table-danger' : '' }}">
+                            <td>{{ s.ingredient.name }}</td>
+                            <td>{{ s.ingredient.currentStock }} {{ s.ingredient.baseUnit.code }}</td>
+                            <td>{{ s.avgDailyConsumption }}</td>
+                            <td>{{ s.leadTimeDays }}j</td>
+                            <td><strong>{{ s.suggestedQuantity }} {{ s.ingredient.baseUnit.code }}</strong></td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5" class="text-muted text-center">Aucune commande urgente requise.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header fw-bold">Marge par plat</div>
+            <div class="table-responsive" style="max-height: 360px;">
+                <table class="table table-sm table-hover mb-0">
+                    <thead>
+                    <tr>
+                        <th>Plat</th>
+                        <th>Prix</th>
+                        <th>Coût recette</th>
+                        <th>Marge</th>
+                        <th>%</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for row in dishMargins %}
+                        <tr>
+                            <td>{{ row.dish.name }}</td>
+                            <td>{{ row.dish.sellingPrice }} €</td>
+                            <td>{{ row.cost }} €</td>
+                            <td class="fw-bold text-{{ row.margin > 0 ? 'success' : 'danger' }}">{{ row.margin }} €</td>
+                            <td>{{ row.marginPct }}%</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ctx = document.getElementById('bestSellersChart');
+if (ctx) {
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: {{ bestSellers|map(b => b.dishName)|json_encode|raw }},
+            datasets: [{
+                label: 'Quantités vendues',
+                data: {{ bestSellers|map(b => b.totalQty)|json_encode|raw }},
+                backgroundColor: '#0d6efd'
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } }
+        }
+    });
+}
+</script>
+{% endblock %}
